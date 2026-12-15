@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<!-- Adapted from the Nerfies project-page template, licensed CC BY-SA 4.0. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SuperStream incrementally reconstructs objects as superquadrics from egocentric RGB-D video, one view at a time, with constant memory along the stream.">
+  <meta name="theme-color" content="#663399">
+  <meta property="og:title" content="SuperStream: Incremental Superquadric Decomposition from Egocentric Videos">
+  <meta property="og:description" content="Compact 3D reconstruction from a stream of partial views, with a fixed-size state and no stored history.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://superstream3d.github.io/">
+  <meta property="og:image" content="https://superstream3d.github.io/assets/teaser-poster.webp">
+  <title>SuperStream: Incremental Superquadric Decomposition from Egocentric Videos</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/favicon-180.png">
+  <link rel="stylesheet" href="assets/bulma.min.css">
+  <style>
+    :root { --accent: #663399; --ink: #27242b; --muted: #6d6872; --line: #eae6ee; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body { color: var(--ink); background: white; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 17px; line-height: 1.7; }
+    a { color: var(--accent); }
+    a:hover { color: #4c2278; text-decoration: underline; }
+    a:focus-visible, button:focus-visible, video:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+    .skip-link { position: absolute; left: 16px; top: -100px; z-index: 2; padding: 8px 16px; background: white; }
+    .skip-link:focus { top: 12px; }
+    .container.is-max-desktop { max-width: 1060px; }
+    .hero-body { padding: 44px 24px 32px; }
+    .reconstruction { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 auto 19px; }
+    .reconstruction img { display: block; width: 68px; height: 96px; object-fit: contain; }
+    .reconstruction svg { width: 24px; height: 12px; color: #b3a6c1; }
+    .publication-title { font-weight: 600; letter-spacing: -1px; line-height: 1.2; }
+    .project-name { display: block; font-size: clamp(42px, 5vw, 58px); color: var(--ink); letter-spacing: -2px; margin-bottom: 12px; }
+    .project-subtitle { display: block; font-size: clamp(23px, 3.1vw, 34px); font-weight: 500; line-height: 1.3; }
+    .publication-authors { margin-top: 23px; font-size: 20px; }
+    .publication-authors a { font-weight: 500; color: #3273dc; }
+    .author-block { display: inline-block; margin: 0 7px; }
+    .smallcaps { font-variant: small-caps; }
+    sup { font-size: 11px; margin-left: 2px; }
+    .affiliations { margin-top: 2px; font-size: 14px; color: var(--muted); }
+    .publication-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 23px; }
+    .publication-links .button { height: 40px; padding: 0 20px; gap: 8px; border-color: transparent; background: #000; color: #fff; font-size: 16px; font-weight: 500; }
+    .publication-links .button:hover { background: #2f2f2f; color: #fff; text-decoration: none; }
+    .publication-links .button[disabled] { background: #000; color: #fff; opacity: 1; }
+    .button svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .soon { color: #d4d4d4; font-size: 11px; }
+    .tldr { max-width: 790px; margin: 24px auto 0; padding: 16px 22px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: #f5f0fa; text-align: left; }
+    .tldr strong { color: var(--accent); }
+    .teaser { padding: 0 24px 46px; }
+    .video-frame { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #f5f3f7; line-height: 0; }
+    .video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    .section { padding: 46px 24px; }
+    .section h2 { margin-bottom: 22px; font-size: 28px; line-height: 1.3; font-weight: 600; letter-spacing: -.5px; text-align: center; }
+    .section h3 { margin-bottom: 12px; font-size: 22px; line-height: 1.35; font-weight: 600; letter-spacing: -.3px; }
+    .prose { max-width: 790px; margin: 0 auto; }
+    .prose p + p { margin-top: 16px; }
+    .abstract { background: #f8f7fa; border-top: 1px solid #f2eff5; border-bottom: 1px solid #f2eff5; }
+    .section-intro { max-width: 790px; margin: 0 auto 28px; text-align: center; }
+    .figure-link { display: block; border-radius: 4px; }
+    .figure-link img { display: block; width: 100%; height: auto; }
+    .method-figure { margin-top: 28px; }
+    .result { padding: 30px 0 36px; border-bottom: 1px solid var(--line); }
+    .result:first-of-type { padding-top: 6px; }
+    .result:last-of-type { padding-bottom: 0; border-bottom: 0; }
+    .result .prose { margin-bottom: 25px; }
+    .stream-figure figcaption, .comparison-figure figcaption, .table-figure figcaption { margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .comparison-figure { max-width: 790px; margin: 25px auto 0; }
+    .table-figure { margin-top: 32px; }
+    .table-scroll { position: relative; overflow-x: auto; }  /* relative: contains the absolutely positioned daggers */
+    /* booktabs look: heavy top and bottom rules, light rule under the header, cmidrule-like lines under group labels */
+    .results-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .results-table thead { border-bottom: 1px solid var(--ink); }
+    table.results-table th, table.results-table td { padding: 4px 5px; text-align: center; vertical-align: middle; }
+    .results-table th { font-weight: 600; }
+    .results-table .method, .results-table td:first-child { text-align: left; }
+    .results-table .sub { font-size: 12px; font-weight: 400; color: var(--muted); background: linear-gradient(var(--muted), var(--muted)) center bottom / calc(100% - 10px) 1px no-repeat; }
+    .results-table .oracle td { color: #737373; padding-bottom: 8px; }
+    .results-table sup { position: absolute; margin-left: 1px; }  /* like \rlap: the dagger takes no width */
+    .results-table .best { background: #c9b8db; }
+    .results-table .second { background: #f1ecf6; }
+    .recordings-figure { margin-top: 25px; }
+    .bibtex { max-width: 790px; margin: 0 auto; padding: 16px 20px; overflow-x: auto; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+    .footer { padding: 30px 24px 34px; margin-top: 14px; background: white; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center; }
+    .footer p + p { margin-top: 4px; }
+    @media (max-width: 600px) {
+      body { font-size: 16px; }
+      .hero-body { padding: 28px 20px 27px; }
+      .reconstruction { gap: 15px; margin-bottom: 16px; }
+      .reconstruction img { width: 58px; height: 82px; }
+      .reconstruction svg { width: 20px; }
+      .project-name { margin-bottom: 12px; }
+      .project-subtitle { letter-spacing: -.5px; }
+      .desktop-break { display: none; }
+      .publication-authors { margin-top: 20px; font-size: 18px; }
+      .author-block { margin: 0 4px; }
+      .publication-links { gap: 8px; margin-top: 20px; }
+      .publication-links .button { padding: 0 10px; font-size: 16px; gap: 6px; }
+      .tldr { padding: 14px 16px; }
+      .teaser { padding: 0 16px 32px; }
+      .video-frame { border-radius: 7px; }
+      .section { padding: 34px 20px; }
+      .section h2 { font-size: 25px; margin-bottom: 19px; }
+      .section h3 { font-size: 20px; }
+      .section-intro { text-align: left; }
+      .result { padding: 27px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#abstract">Skip to content</a>
+  <header class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop has-text-centered">
+        <div class="reconstruction" role="img" aria-label="Three successive reconstructions of a bar stool, becoming more complete as views arrive">
+          <img src="assets/ours_0.png" width="519" height="845" alt="">
+          <svg viewBox="0 0 24 12" fill="none" aria-hidden="true"><path d="M1 6h21m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <img src="assets/ours_1.png" width="519" height="845" alt="">
+          <svg viewBox="0 0 24 12" fill="none" aria-hidden="true"><path d="M1 6h21m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <img src="assets/ours_3.png" width="519" height="845" alt="">
+        </div>
+        <h1 class="publication-title">
+          <span class="project-name">SuperStream</span>
+          <span class="project-subtitle">Incremental Superquadric Decomposition<br class="desktop-break"> from Egocentric Videos</span>
+        </h1>
+        <div class="publication-authors">
+          <span class="author-block"><a href="https://giacomociro.com/">Giacomo Ciro</a><sup>1,2</sup></span>
+          <span class="author-block"><a href="https://elisabettafedele.github.io/">Elisabetta Fedele</a><sup>2</sup></span>
+          <span class="author-block"><a href="https://people.inf.ethz.ch/pomarc/">Marc Pollefeys</a><sup>2,3</sup></span>
+          <span class="author-block"><a href="https://zuriabauer.com/">Zuria Bauer</a><sup>2</sup></span>
+          <span class="author-block"><a href="https://chiaraplizz.github.io/">Chiara Plizzari</a><sup>1</sup></span>
+        </div>
+        <p class="affiliations">
+          <span class="author-block"><sup>1</sup>Bocconi University</span>
+          <span class="author-block"><sup>2</sup>ETH Zurich</span>
+          <span class="author-block"><sup>3</sup>Microsoft</span>
+        </p>
+        <div class="publication-links" aria-label="Project resources">
+          <!-- Replace each disabled button with an anchor when its public URL is available. -->
+          <button class="button is-normal is-rounded is-dark" type="button" disabled title="Paper link to be added">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8 12h8M8 16h6"/></svg>
+            <span>Paper</span><span class="soon">soon</span>
+          </button>
+          <button class="button is-normal is-rounded is-dark" type="button" disabled title="Code link to be added">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>
+            <span>Code</span><span class="soon">soon</span>
+          </button>
+          <a class="button is-normal is-rounded is-dark" href="#teaser">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+            <span>Video</span>
+          </a>
+        </div>
+        <aside class="tldr" aria-label="Summary">
+          <p><strong>TL;DR:</strong> SuperStream reconstructs objects as superquadrics from egocentric RGB-D video, integrating one view at a time with constant memory and robustness to camera drift.</p>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="teaser" id="teaser" aria-label="Scene reconstruction video">
+      <div class="container is-max-desktop">
+        <figure>
+          <div class="video-frame">
+            <video id="teaser-video" controls muted loop playsinline preload="metadata" poster="assets/teaser-poster.webp" width="1280" height="720" aria-label="SuperStream incrementally reconstructing an ADT apartment with ground-truth cameras and masks">
+              <source src="assets/seq134_v11.mp4" type="video/mp4">
+              Your browser does not support embedded video. <a href="assets/seq134_v11.mp4">Download the video.</a>
+            </video>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section abstract" id="abstract" aria-labelledby="abstract-title">
+      <div class="container is-max-desktop">
+        <h2 id="abstract-title">Abstract</h2>
+        <div class="prose">
+          <p>Reconstructing a scene from egocentric video requires building a coherent 3D representation from a stream of partial views. As the camera moves, newly revealed geometry must be integrated while information about regions that leave the field of view is retained. Superquadric primitives offer a compact representation of objects, but existing decomposition methods have been developed on synthetic data and to reconstruct input point clouds in a single forward pass, without accumulating information across frames. We introduce <span class="smallcaps">SuperStream</span>, the first method for incremental superquadric reconstruction from real egocentric RGB-D video. <span class="smallcaps">SuperStream</span> learns to aggregate partial views into a compact latent superquadric state, recovering object geometry without storing or revisiting past inputs, keeping memory constant over the sequence. Experiments show that <span class="smallcaps">SuperStream</span> preserves geometry and, relative to a full-cloud oracle, keeps improving as coverage increases, while baselines plateau or deteriorate. It achieves higher IoU with both ground-truth and estimated cameras and masks.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Incremental scene reconstruction">
+      <div class="container is-max-desktop">
+        <figure class="overview-figure">
+          <div class="figure-link">
+            <img src="assets/fig-teaser.webp" width="3001" height="1212" loading="lazy" alt="Four successive RGB-D observations provide partial views of a bar stool. A fixed-size state integrates them, and the decoded superquadrics progressively complete the stool. The right side shows 109 reconstructed objects after 94 seconds and a schematic camera path colored by time, using ground-truth cameras and depth.">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="method-title">
+      <div class="container is-max-desktop">
+        <h2 id="method-title">Method</h2>
+        <p class="section-intro">Each partial object point cloud updates a fixed-size set of latent superquadric tokens. A learned gate incorporates new geometry while retaining information about parts that are no longer visible.</p>
+        <figure class="method-figure">
+          <a class="figure-link" href="assets/fig-method.pdf" target="_blank" rel="noopener" aria-label="Open the method overview at full resolution">
+            <img src="assets/fig-method.svg" width="1920" height="810" loading="lazy" alt="Successive video frames provide partial object point clouds. An encoder extracts features, a recurrent aggregator updates the persistent superquadric state, and the state is decoded into reconstructions. A detailed diagram shows the channel-wise gated update.">
+          </a>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="results-title">
+      <div class="container is-max-desktop">
+        <h2 id="results-title">Results</h2>
+        <article class="result">
+          <div class="prose">
+            <h3>More views, more complete objects</h3>
+            <p>SuperStream builds a consistent structure as more of each object is observed. Farthest-buffer decomposes its buffer anew after every view: it fragments parts and swaps their identities between steps. SuperStream achieves the best IoU and F1 on ShapeNet, ASE, and ADT, with the lowest memory and runtime per ADT scene.</p>
+          </div>
+          <figure class="stream-figure">
+            <a class="figure-link" href="assets/quali_1.pdf" target="_blank" rel="noopener" aria-label="Open the decompositions along the stream at full resolution">
+              <img src="assets/quali_1.webp" width="3000" height="992" loading="lazy" alt="A ShapeNet chair, an ASE bench, and an ADT step ladder, each at four steps of its stream with ground-truth cameras. Each step shows the input frame, the input views so far, the observed surface with its coverage, and the decompositions of Farthest-buffer and SuperStream. SuperStream keeps consistent parts, while Farthest-buffer fragments the bench's seat and the ladder.">
+            </a>
+            <figcaption>Decompositions at four steps of each stream, with the surface coverage observed so far.</figcaption>
+          </figure>
+          <figure class="table-figure">
+            <div class="table-scroll">
+              <table class="results-table">
+                <thead>
+                  <tr><th rowspan="3" class="method">Method</th><th rowspan="3">Streaming</th><th colspan="4">ShapeNet</th><th colspan="4">ASE</th><th colspan="4">ADT</th><td colspan="2"></td></tr>
+                  <tr><th colspan="4" class="sub">7,648 objects / 7,648 streams</th><th colspan="4" class="sub">551 objects / 4,624 streams</th><th colspan="4" class="sub">177 objects / 1,232 streams</th><th>Mem.</th><th>Runt.</th></tr>
+                  <tr><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>MB ↓</th><th>s ↓</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="oracle"><td>Full-cloud (oracle)</td><td>✗</td><td>0.720</td><td>0.372</td><td>1.529</td><td>0.043</td><td>0.700</td><td>0.218</td><td>2.172</td><td>0.093</td><td>0.592</td><td>0.225</td><td>2.115</td><td>0.088</td><td>–</td><td>–</td></tr>
+                    <tr><td>Random-history</td><td>✗</td><td>0.537</td><td>0.228</td><td>2.243</td><td>0.100</td><td>0.552</td><td class="second">0.144</td><td>3.408</td><td>0.793</td><td>0.407</td><td class="second">0.118</td><td>4.509</td><td>1.138</td><td>379.6</td><td>0.156<sup>†</sup></td></tr>
+                    <tr><td>Farthest-history</td><td>✗</td><td class="second">0.545</td><td class="second">0.231</td><td class="second">2.205</td><td class="second">0.096</td><td class="second">0.578</td><td>0.140</td><td class="second">3.026</td><td class="second">0.235</td><td>0.411</td><td class="second">0.118</td><td class="best">4.072</td><td class="second">0.513</td><td>379.6</td><td>65.344<sup>†</sup></td></tr>
+                    <tr><td>Random-buffer</td><td>✓</td><td>0.529</td><td>0.222</td><td>2.299</td><td>0.106</td><td>0.459</td><td>0.128</td><td>4.193</td><td>0.980</td><td>0.344</td><td>0.107</td><td>5.724</td><td>1.311</td><td class="second">5.7</td><td class="second">0.019</td></tr>
+                    <tr><td>Farthest-buffer</td><td>✓</td><td class="second">0.545</td><td class="second">0.231</td><td>2.206</td><td class="second">0.096</td><td>0.575</td><td>0.140</td><td>3.076</td><td>0.301</td><td class="second">0.413</td><td>0.117</td><td class="second">4.073</td><td class="best">0.510</td><td class="second">5.7</td><td>0.056</td></tr>
+                    <tr><td>SuperStream</td><td>✓</td><td class="best">0.633</td><td class="best">0.313</td><td class="best">1.827</td><td class="best">0.069</td><td class="best">0.629</td><td class="best">0.151</td><td class="best">2.744</td><td class="best">0.157</td><td class="best">0.427</td><td class="best">0.122</td><td>4.124</td><td>0.615</td><td class="best">1.0</td><td class="best">0.014</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figcaption>Final-step results with ground-truth cameras. Full-cloud decomposes the complete object, including geometry not yet observed. History baselines keep every observed point and decompose once after the last view; buffer baselines keep 4,096 points and decompose after every view. Both subsample by uniform random or farthest point sampling and decompose with <a href="https://superflex3d.github.io/">SuperFlex</a>. Mem.: storage retained between keyframes; Runt.: time per keyframe, or (†) of the single final pass; both per ADT scene on an RTX 5090. L1 and L2 are ×100. Best and second-best non-oracle results in dark and light purple.</figcaption>
+          </figure>
+        </article>
+
+        <article class="result">
+          <div class="prose">
+            <h3>Robust to online camera estimates</h3>
+            <p>Misaligned views smear an accumulated point cloud. By integrating observations into its latent state, SuperStream preserves a coherent reconstruction. On ADT, it outperforms every baseline under each of the three online trackers.</p>
+          </div>
+          <figure class="comparison-figure">
+            <a class="figure-link" href="assets/quali_tracker.pdf" target="_blank" rel="noopener" aria-label="Open the camera comparison at full resolution">
+              <img src="assets/quali_tracker.webp" width="3000" height="2456" loading="lazy" alt="Final ADT sequence 134 reconstructions with ground-truth depth and masks. Rows compare ground-truth, LingBot-Map, DPVO, and StreamVGGT cameras. Columns show aggregated input views, Farthest-buffer, and SuperStream.">
+            </a>
+            <figcaption>Camera poses from <a href="https://technology.robbyant.com/lingbot-map">LingBot-Map</a>, <a href="https://github.com/princeton-vl/DPVO">DPVO</a>, and <a href="https://wzzheng.net/StreamVGGT/">StreamVGGT</a> are compared with ground-truth poses, using ground-truth depth and masks.</figcaption>
+          </figure>
+          <figure class="table-figure">
+            <div class="table-scroll">
+              <table class="results-table">
+                <thead>
+                  <tr><th rowspan="3" class="method">Method</th><th rowspan="3">Streaming</th><th colspan="4">GT</th><th colspan="4">LingBot-Map</th><th colspan="4">DPVO</th><th colspan="4">StreamVGGT</th></tr>
+                  <tr><th colspan="4" class="sub">ATE: 0.0 cm</th><th colspan="4" class="sub">ATE: 4.7 cm</th><th colspan="4" class="sub">ATE: 12.0 cm</th><th colspan="4" class="sub">ATE: 26.0 cm</th></tr>
+                  <tr><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="oracle"><td>Full-cloud (oracle)</td><td>✗</td><td>0.596</td><td>0.226</td><td>2.099</td><td>0.086</td><td>0.597</td><td>0.224</td><td>2.112</td><td>0.087</td><td>0.601</td><td>0.224</td><td>2.103</td><td>0.086</td><td>0.605</td><td>0.228</td><td>2.083</td><td>0.085</td></tr>
+                    <tr><td>Random-history</td><td>✗</td><td>0.369</td><td>0.109</td><td>4.580</td><td>0.600</td><td class="second">0.248</td><td>0.043</td><td>9.747</td><td>2.485</td><td class="second">0.215</td><td>0.034</td><td>16.460</td><td class="second">14.149</td><td>0.177</td><td>0.021</td><td>24.023</td><td>24.600</td></tr>
+                    <tr><td>Farthest-history</td><td>✗</td><td class="second">0.381</td><td class="second">0.111</td><td class="second">4.446</td><td class="second">0.580</td><td>0.241</td><td>0.038</td><td>9.843</td><td>2.529</td><td>0.214</td><td>0.034</td><td>16.419</td><td>15.622</td><td>0.178</td><td>0.021</td><td>23.670</td><td>25.253</td></tr>
+                    <tr><td>Random-buffer</td><td>✓</td><td>0.353</td><td>0.102</td><td>4.803</td><td>0.652</td><td>0.245</td><td class="second">0.055</td><td class="second">9.426</td><td class="second">2.441</td><td>0.208</td><td class="second">0.040</td><td>16.580</td><td>15.257</td><td class="second">0.180</td><td class="second">0.026</td><td class="second">23.324</td><td class="second">24.397</td></tr>
+                    <tr><td>Farthest-buffer</td><td>✓</td><td class="second">0.381</td><td class="second">0.111</td><td>4.449</td><td class="best">0.577</td><td>0.240</td><td>0.038</td><td>9.842</td><td>2.519</td><td>0.214</td><td>0.034</td><td class="second">16.411</td><td>15.285</td><td>0.177</td><td>0.021</td><td>23.735</td><td>25.447</td></tr>
+                    <tr><td>SuperStream</td><td>✓</td><td class="best">0.420</td><td class="best">0.125</td><td class="best">4.053</td><td>0.586</td><td class="best">0.351</td><td class="best">0.103</td><td class="best">5.251</td><td class="best">0.849</td><td class="best">0.285</td><td class="best">0.078</td><td class="best">10.309</td><td class="best">5.036</td><td class="best">0.247</td><td class="best">0.058</td><td class="best">15.888</td><td class="best">14.579</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figcaption>Final-step results on ADT with each source of cameras, using ground-truth depth and masks. ATE: camera trajectory error, averaged over ten sequences. Trackers select their own keyframes, so streams differ across blocks. L1 and L2 are ×100.</figcaption>
+          </figure>
+        </article>
+
+        <article class="result">
+          <div class="prose">
+            <h3>Robust to estimated masks</h3>
+            <p>SAM 2 masks miss object parts and leak background points. SuperStream keeps coherent chairs under every mask setting, while Farthest-buffer distorts them and detaches parts. On the 657 streams tracked in all settings, SuperStream is best on every metric except L2 with SAM 2 identities.</p>
+          </div>
+          <figure class="comparison-figure">
+            <a class="figure-link" href="assets/quali_masks.pdf" target="_blank" rel="noopener" aria-label="Open the mask comparison at full resolution">
+              <img src="assets/quali_masks.webp" width="3000" height="1696" loading="lazy" alt="Final reconstructions of an armchair and a wing chair in ADT sequence 142 with LingBot-Map cameras. Rows compare ground-truth masks and identities, SAM 2 masks with ground-truth identities, and SAM 2 masks and identities. Columns show aggregated input views, Farthest-buffer, and SuperStream. SuperStream keeps both chairs coherent, while Farthest-buffer distorts the armchair and detaches parts.">
+            </a>
+            <figcaption>Two chairs from ADT seq142 with LingBot-Map cameras and ground-truth depth. Masks and object identities come from the ground truth or from <a href="https://github.com/facebookresearch/sam2">SAM 2</a>.</figcaption>
+          </figure>
+          <figure class="table-figure">
+            <div class="table-scroll">
+              <table class="results-table">
+                <thead>
+                  <tr><th rowspan="3" class="method">Method</th><th rowspan="3">Streaming</th><th colspan="4">GT masks, GT identity</th><th colspan="4">SAM 2 masks, GT identity</th><th colspan="4">SAM 2 masks, SAM 2 identity</th></tr>
+                  <tr><th colspan="4" class="sub">tracked: 1,155 / 1,155</th><th colspan="4" class="sub">tracked: 773 / 1,155</th><th colspan="4" class="sub">tracked: 710 / 1,155</th></tr>
+                  <tr><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th><th>IoU ↑</th><th>F1 ↑</th><th>L1 ↓</th><th>L2 ↓</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Random-history</td><td>✗</td><td class="second">0.253</td><td>0.045</td><td>9.421</td><td>2.130</td><td>0.242</td><td>0.060</td><td>8.924</td><td>2.209</td><td class="second">0.259</td><td class="second">0.070</td><td>11.944</td><td>23.197</td></tr>
+                    <tr><td>Farthest-history</td><td>✗</td><td>0.246</td><td>0.039</td><td>9.531</td><td>2.155</td><td class="second">0.243</td><td>0.059</td><td>8.762</td><td>2.142</td><td>0.257</td><td>0.069</td><td>12.058</td><td>25.840</td></tr>
+                    <tr><td>Random-buffer</td><td>✓</td><td>0.244</td><td class="second">0.059</td><td class="second">9.028</td><td class="second">2.082</td><td>0.233</td><td class="second">0.068</td><td class="second">8.522</td><td class="second">2.035</td><td>0.247</td><td class="second">0.070</td><td class="second">11.418</td><td class="best">17.185</td></tr>
+                    <tr><td>Farthest-buffer</td><td>✓</td><td>0.244</td><td>0.039</td><td>9.523</td><td>2.153</td><td>0.242</td><td>0.059</td><td>8.768</td><td>2.143</td><td>0.256</td><td class="second">0.070</td><td>12.042</td><td>25.785</td></tr>
+                    <tr><td>SuperStream</td><td>✓</td><td class="best">0.370</td><td class="best">0.111</td><td class="best">4.541</td><td class="best">0.664</td><td class="best">0.301</td><td class="best">0.115</td><td class="best">6.302</td><td class="best">1.540</td><td class="best">0.287</td><td class="best">0.109</td><td class="best">10.934</td><td class="second">20.783</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figcaption>Final-step results on ADT with LingBot-Map cameras and ground-truth depth, under each mask setting. Tracked: streams reaching a first view of at least 1,024 points. All settings are evaluated on their 657 shared streams. L1 and L2 are ×100.</figcaption>
+          </figure>
+        </article>
+
+        <article class="result">
+          <div class="prose">
+            <h3>In-the-wild reconstruction</h3>
+            <p>The same model incrementally reconstructs a lounge from a Reachy 2 robot and an iPhone 13 Pro, with one color per object. On Reachy 2, depth comes from <a href="https://github.com/lpiccinelli-eth/UniDepth">UniDepthV2-S</a>, a monocular depth estimator running online.</p>
+          </div>
+          <figure class="recordings-figure">
+            <div class="figure-link">
+              <img src="assets/recordings.webp" width="3000" height="1400" loading="lazy" alt="Four stages of incremental lounge reconstruction from Reachy 2 above and an iPhone below, with the camera paths marked in gray on the floor. The sofa, armchairs, and table progressively receive superquadric representations. Reachy uses monocular depth from UniDepthV2-S and robot localization; the iPhone uses LiDAR depth and ARKit poses. Both use SAM 2 masks with manually corrected track identities.">
+            </div>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <section class="section abstract" id="bibtex" aria-labelledby="bibtex-title">
+      <div class="container is-max-desktop">
+        <h2 id="bibtex-title">BibTeX</h2>
+        <!-- Placeholder entry: fill venue, year and arXiv identifier at go-live. -->
+        <pre class="bibtex"><code>@article{ciro2026superstream,
+  title   = {SuperStream: Incremental Superquadric Decomposition from Egocentric Videos},
+  author  = {Ciro, Giacomo and Fedele, Elisabetta and Pollefeys, Marc and Bauer, Zuria and Plizzari, Chiara},
+  journal = {TODO: venue or arXiv preprint},
+  year    = {TODO},
+  note    = {TODO: arXiv identifier}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container is-max-desktop">
+      <p>Website adapted from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>, with inspiration from <a href="https://superflex3d.github.io/">SuperFlex</a> and <a href="https://super-dec.github.io/">SuperDec</a>.</p>
+      <p>Website template licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    </div>
+  </footer>
+  <script>
+    const teaser = document.getElementById('teaser-video');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        !window.matchMedia('(max-width: 600px)').matches &&
+        !navigator.connection?.saveData) {
+      teaser.play().catch(() => {});
+    }
+  </script>
+</body>
+</html>
